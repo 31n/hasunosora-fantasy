@@ -1,17 +1,20 @@
 // 重ね撮りカメラの試作（/camera-test）。本番の画面からはリンクしない。
 // スポットの画像を半透明でカメラの映像に重ね、構図を合わせて撮れるかを実機で確かめる。
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { masterApi } from '../../services/api';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import type { Spot } from '../../types';
 
-type Info = {
-  width: number;
-  height: number;
-  zoom?: { min: number; max: number; step: number };
-};
+type Zoom = { min: number; max: number; step: number };
+
+// 縦横比 ratio（幅 / 高さ）の枠を、w×h の中に収まる最大の大きさにする
+function fit(ratio: number, w: number, h: number) {
+  return w / h > ratio ? { width: h * ratio, height: h } : { width: w, height: w / ratio };
+}
 
 export default function OverlayCameraTest() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const [spots, setSpots] = useState<Spot[]>([]);
@@ -20,14 +23,21 @@ export default function OverlayCameraTest() {
   const [imageIndex, setImageIndex] = useState(0);
   const [localImage, setLocalImage] = useState<string | null>(null);
 
+  const [active, setActive] = useState(false);
   const [opacity, setOpacity] = useState(0.5);
   const [zoom, setZoom] = useState(1);
-  const [info, setInfo] = useState<Info | null>(null);
+  const [zoomCaps, setZoomCaps] = useState<Zoom | null>(null);
+  const [videoSize, setVideoSize] = useState<{ w: number; h: number } | null>(null);
+  const [overlayRatio, setOverlayRatio] = useState<number | null>(null);
+  const [stageSize, setStageSize] = useState({ w: 0, h: 0 });
+  const [landscape, setLandscape] = useState(() => window.innerWidth > window.innerHeight);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
 
-  // スポットの読み込み。API の CORS で弾かれたら、手元の画像を選んで試せるようにする
+  useBodyScrollLock(active);
+
+  // スポットの読み込み。API を呼べなければ、手元の画像を選んで試せるようにする
   useEffect(() => {
     masterApi
       .getSpots()
@@ -37,11 +47,35 @@ export default function OverlayCameraTest() {
 
   useEffect(() => () => stopCamera(), []);
 
+  useEffect(() => {
+    const onResize = () => setLandscape(window.innerWidth > window.innerHeight);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // 撮影画面で、枠を置ける領域の大きさを測る
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const r = entry.contentRect;
+      setStageSize({ w: r.width, h: r.height });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const spot = spots.find((s) => s.spot_id === spotId);
   const overlaySrc = localImage ?? spot?.images[imageIndex] ?? null;
 
+  // 枠の比率は重ねる画像に合わせる。画像がなければカメラの映像の比率
+  const ratio =
+    (overlaySrc && overlayRatio) || (videoSize ? videoSize.w / videoSize.h : 16 / 9);
+  const frame = fit(ratio, stageSize.w, stageSize.h);
+
   async function startCamera() {
     setCameraError(null);
+    setActive(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
@@ -55,16 +89,11 @@ export default function OverlayCameraTest() {
       const video = videoRef.current!;
       video.srcObject = stream;
       await video.play();
+      setVideoSize({ w: video.videoWidth, h: video.videoHeight });
 
       const track = stream.getVideoTracks()[0];
-      const caps = (track.getCapabilities?.() ?? {}) as MediaTrackCapabilities & {
-        zoom?: { min: number; max: number; step: number };
-      };
-      setInfo({
-        width: video.videoWidth,
-        height: video.videoHeight,
-        zoom: caps.zoom,
-      });
+      const caps = (track.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { zoom?: Zoom };
+      setZoomCaps(caps.zoom ?? null);
       if (caps.zoom) setZoom(caps.zoom.min);
     } catch (e) {
       setCameraError(e instanceof Error ? `${e.name}: ${e.message}` : String(e));
@@ -74,6 +103,11 @@ export default function OverlayCameraTest() {
   function stopCamera() {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+  }
+
+  function close() {
+    stopCamera();
+    setActive(false);
   }
 
   async function applyZoom(value: number) {
@@ -86,14 +120,20 @@ export default function OverlayCameraTest() {
     }
   }
 
-  // 映像の 1 コマだけを保存する（重ねた画像は入れない）
+  // 枠に見えている範囲（映像の中央を枠の比率で切り取った部分）だけを保存する。重ねた画像は入れない
   function capture() {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const crop = fit(ratio, vw, vh);
+    const sx = (vw - crop.width) / 2;
+    const sy = (vh - crop.height) / 2;
+
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext('2d')!.drawImage(video, 0, 0);
+    canvas.width = Math.round(crop.width);
+    canvas.height = Math.round(crop.height);
+    canvas.getContext('2d')!.drawImage(video, sx, sy, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
     canvas.toBlob(
       (blob) => {
         if (!blob) return;
@@ -116,7 +156,9 @@ export default function OverlayCameraTest() {
     }
   }
 
-  const aspect = info ? `${info.width} / ${info.height}` : '16 / 9';
+  const sceneIsWide = ratio > 1;
+  const sliderStyle = { width: '100%' };
+  const labelStyle = { display: 'grid', gap: 2, fontSize: 12 } as const;
 
   return (
     <div style={{ padding: 12, maxWidth: 900, margin: '0 auto', fontSize: 14 }}>
@@ -157,6 +199,7 @@ export default function OverlayCameraTest() {
             ))}
           </div>
         )}
+        {overlaySrc && <img src={overlaySrc} alt="" style={{ width: '100%', maxWidth: 360 }} />}
         <label>
           手元の画像で試す：
           <input
@@ -168,77 +211,9 @@ export default function OverlayCameraTest() {
             }}
           />
         </label>
-      </section>
-
-      <div style={{ position: 'relative', width: '100%', aspectRatio: aspect, background: '#000' }}>
-        <video
-          ref={videoRef}
-          playsInline
-          muted
-          autoPlay
-          // 端末を回すと映像の縦横が入れ替わるので、枠の比率を合わせ直す
-          onResize={(e) => {
-            const v = e.currentTarget;
-            setInfo((prev) => (prev ? { ...prev, width: v.videoWidth, height: v.videoHeight } : prev));
-          }}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-        />
-        {overlaySrc && (
-          <img
-            src={overlaySrc}
-            alt=""
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-              opacity,
-              pointerEvents: 'none',
-            }}
-          />
-        )}
-      </div>
-
-      <section style={{ display: 'grid', gap: 8, marginTop: 12 }}>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={startCamera}>カメラを開始</button>
-          <button onClick={capture} disabled={!info}>
-            撮影
-          </button>
-        </div>
-        <label>
-          透明度 {Math.round(opacity * 100)}%
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={opacity}
-            onChange={(e) => setOpacity(Number(e.target.value))}
-            style={{ width: '100%' }}
-          />
-        </label>
-        {info?.zoom && (
-          <label>
-            ズーム {zoom.toFixed(1)}（{info.zoom.min}〜{info.zoom.max}）
-            <input
-              type="range"
-              min={info.zoom.min}
-              max={info.zoom.max}
-              step={info.zoom.step || 0.1}
-              value={zoom}
-              onChange={(e) => applyZoom(Number(e.target.value))}
-              style={{ width: '100%' }}
-            />
-          </label>
-        )}
-        {info && (
-          <div style={{ color: '#666' }}>
-            映像 {info.width}×{info.height}・ズーム{info.zoom ? 'あり' : 'なし'}
-          </div>
-        )}
-        {cameraError && <div style={{ color: '#b00' }}>{cameraError}</div>}
+        <button onClick={startCamera} style={{ padding: '10px 0', fontSize: 16 }}>
+          カメラを開く
+        </button>
       </section>
 
       {photo && (
@@ -249,6 +224,136 @@ export default function OverlayCameraTest() {
           </button>
         </section>
       )}
+
+      {/* 撮影画面。ヘッダーより上に全画面で出す。video を残すため、閉じている間も消さずに隠す */}
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 2000,
+          background: '#000',
+          color: '#fff',
+          display: active ? 'flex' : 'none',
+          flexDirection: landscape ? 'row' : 'column',
+          padding:
+            'env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)',
+        }}
+      >
+        <div
+          ref={stageRef}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            minHeight: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            position: 'relative',
+          }}
+        >
+          <div style={{ position: 'relative', width: frame.width, height: frame.height, overflow: 'hidden' }}>
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              autoPlay
+              // 端末を回すと映像の縦横が入れ替わる
+              onResize={(e) => {
+                const v = e.currentTarget;
+                setVideoSize({ w: v.videoWidth, h: v.videoHeight });
+              }}
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+            {overlaySrc && (
+              <img
+                src={overlaySrc}
+                alt=""
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  setOverlayRatio(img.naturalWidth / img.naturalHeight);
+                }}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'fill',
+                  opacity,
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
+          </div>
+          {sceneIsWide && !landscape && (
+            <div style={{ position: 'absolute', bottom: 8, left: 0, right: 0, textAlign: 'center', fontSize: 13 }}>
+              横向きにすると大きく撮れます
+            </div>
+          )}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            padding: 12,
+            width: landscape ? 200 : 'auto',
+            justifyContent: 'center',
+          }}
+        >
+          <label style={labelStyle}>
+            透明度 {Math.round(opacity * 100)}%
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={opacity}
+              onChange={(e) => setOpacity(Number(e.target.value))}
+              style={sliderStyle}
+            />
+          </label>
+          {zoomCaps && (
+            <label style={labelStyle}>
+              ズーム {zoom.toFixed(1)}（{zoomCaps.min}〜{zoomCaps.max}）
+              <input
+                type="range"
+                min={zoomCaps.min}
+                max={zoomCaps.max}
+                step={zoomCaps.step || 0.1}
+                value={zoom}
+                onChange={(e) => applyZoom(Number(e.target.value))}
+                style={sliderStyle}
+              />
+            </label>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <button onClick={close} style={{ padding: '8px 12px' }}>
+              閉じる
+            </button>
+            <button
+              onClick={capture}
+              aria-label="撮影"
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: '50%',
+                border: '4px solid #fff',
+                background: 'rgba(255,255,255,0.3)',
+              }}
+            />
+            {photo ? (
+              <img src={photo} alt="" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6 }} />
+            ) : (
+              <span style={{ width: 48 }} />
+            )}
+          </div>
+          <div style={{ fontSize: 11, opacity: 0.7 }}>
+            {videoSize ? `映像 ${videoSize.w}×${videoSize.h}` : '映像 —'}・ズーム{zoomCaps ? 'あり' : 'なし'}
+          </div>
+          {cameraError && <div style={{ color: '#f88', fontSize: 12 }}>{cameraError}</div>}
+        </div>
+      </div>
     </div>
   );
 }
