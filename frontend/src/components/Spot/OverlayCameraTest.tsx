@@ -32,6 +32,9 @@ export default function OverlayCameraTest() {
   const [stageSize, setStageSize] = useState({ w: 0, h: 0 });
   const [landscape, setLandscape] = useState(() => window.innerWidth > window.innerHeight);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  // 背面の超広角などを選べるか試すため、カメラの一覧を出す（ラベルは許可のあとで取れる）
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [deviceId, setDeviceId] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
 
@@ -73,14 +76,15 @@ export default function OverlayCameraTest() {
     (overlaySrc && overlayRatio) || (videoSize ? videoSize.w / videoSize.h : 16 / 9);
   const frame = fit(ratio, stageSize.w, stageSize.h);
 
-  async function startCamera() {
+  async function startCamera(id: string = deviceId) {
     setCameraError(null);
     setActive(true);
+    stopCamera();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
-          facingMode: { ideal: 'environment' },
+          ...(id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } }),
           width: { ideal: 3840 },
           height: { ideal: 2160 },
         },
@@ -90,6 +94,10 @@ export default function OverlayCameraTest() {
       video.srcObject = stream;
       await video.play();
       setVideoSize({ w: video.videoWidth, h: video.videoHeight });
+
+      const all = await navigator.mediaDevices.enumerateDevices();
+      setDevices(all.filter((d) => d.kind === 'videoinput'));
+      setDeviceId(stream.getVideoTracks()[0].getSettings().deviceId ?? id);
 
       const track = stream.getVideoTracks()[0];
       const caps = (track.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { zoom?: Zoom };
@@ -211,7 +219,7 @@ export default function OverlayCameraTest() {
             }}
           />
         </label>
-        <button onClick={startCamera} style={{ padding: '10px 0', fontSize: 16 }}>
+        <button onClick={() => startCamera()} style={{ padding: '10px 0', fontSize: 16 }}>
           カメラを開く
         </button>
       </section>
@@ -313,6 +321,24 @@ export default function OverlayCameraTest() {
               style={sliderStyle}
             />
           </label>
+          {devices.length > 1 && (
+            <label style={labelStyle}>
+              カメラ
+              <select
+                value={deviceId}
+                onChange={(e) => {
+                  setDeviceId(e.target.value);
+                  startCamera(e.target.value);
+                }}
+              >
+                {devices.map((d, i) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label || `カメラ ${i + 1}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {zoomCaps && (
             <label style={labelStyle}>
               ズーム {zoom.toFixed(1)}（{zoomCaps.min}〜{zoomCaps.max}）
@@ -328,7 +354,7 @@ export default function OverlayCameraTest() {
             </label>
           )}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <button onClick={close} style={{ padding: '8px 12px' }}>
+            <button onClick={close} style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>
               閉じる
             </button>
             <button
