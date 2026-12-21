@@ -24,7 +24,6 @@ import AdminStats from './components/Admin/AdminStats';
 import Header from './components/Common/Header';
 import Loading from './components/Common/Loading';
 import HowToPage from './components/Common/HowToPage';
-import OverlayCameraTest from './components/Spot/OverlayCameraTest';
 import AnnouncementModal from './components/Common/AnnouncementModal';
 import ToastHost from './components/Common/ToastHost';
 import { announcementsToPopup, markAnnouncementsRead, levelOf, LEVEL_STYLES } from './utils/announcement';
@@ -313,9 +312,6 @@ function AppContent({
 
           {/* 使い方ページ（ログイン不要） */}
           <Route path="/howto" element={<HowToPage />} />
-
-          {/* 重ね撮りカメラの試作（ログイン不要・リンクなし） */}
-          <Route path="/camera-test" element={<OverlayCameraTest />} />
 
           {/* 管理画面 */}
           <Route path="/admin" element={<AdminLogin />} />

@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import OverlayCameraButton from '../Photo/OverlayCameraButton';
+import SpotPhotosSection from '../Photo/SpotPhotosSection';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CampaignIcon from '@mui/icons-material/Campaign';
@@ -471,6 +473,12 @@ export default function SpotDetail({ user, quizTypes, areas = [] }: SpotDetailPr
             </div>
           );
         })()}
+
+        {/* 重ねて撮るボタンと、このスポットで撮った写真 */}
+        <div style={{ marginTop: '16px' }}>
+          <OverlayCameraButton spot={spot} imageIndex={imageIndex} />
+        </div>
+        <SpotPhotosSection spot={spot} />
 
         {/* 地図で表示ボタン */}
         <button

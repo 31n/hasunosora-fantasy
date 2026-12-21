@@ -5,6 +5,7 @@ import { userApi } from '../../services/api';
 import type { User, CheckInHistory, Spot, Area, QuizType, Announcement } from '../../types';
 import IconLabel from '../Common/IconLabel';
 import MyMapsSection from './MyMapsSection';
+import PhotoAlbumSection from '../Photo/PhotoAlbumSection';
 import { loadMyMapCheckins, type MyMapCheckin } from '../../utils/myMaps';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
@@ -1006,6 +1007,9 @@ export default function MyPage({ user, setUser, spots, areas, quizTypes, announc
           </div>
         </div>
       </div>
+
+      {/* 巡礼フォト（重ね撮りの写真） */}
+      <PhotoAlbumSection />
 
       {/* 訪問履歴 */}
       <div style={{
