@@ -69,42 +69,40 @@ export default function VisitMapPage({ user, spots }: { user: User; spots: Spot[
 
   return (
     <div className="mp">
-      <section className="mp-section">
-        <SubPageTitle title="マップ画像" />
-        <div className="mp-pad">
-          <div className="mp-inline">
-            <input className="mp-input" type="date" aria-label="開始日" value={from} max={to} disabled={creating}
-              onChange={(e) => e.target.value && setFrom(e.target.value)} />
-            〜
-            <input className="mp-input" type="date" aria-label="終了日" value={to} min={from} disabled={creating}
-              onChange={(e) => e.target.value && setTo(e.target.value)} />
-          </div>
-          <p className="mp-note" style={{ margin: '8px 0' }}>
-            {status === 'loading' ? '読み込み中'
-              : status === 'error' ? '訪問の記録を読み込めませんでした'
-              : visits.length === 0 ? 'この期間の訪問はありません'
-              : `${spotCount}スポット、${visits.length}回の訪問`}
-            {spotCount > 79 && '（ピンは79か所まで）'}
-          </p>
-          {mapPhotos.length > 0 && (
-            <label className="mp-check" style={{ marginBottom: 8 }}>
-              <input type="checkbox" checked={includePhotos} disabled={creating}
-                onChange={(e) => setIncludePhotos(e.target.checked)} />
-              <span>巡礼フォトを入れる（{mapPhotos.length}枚）</span>
-            </label>
-          )}
-          {image ? (
-            <>
-              <img src={image.url} alt="作ったマップ画像" style={{ display: 'block', width: '100%', marginBottom: 12 }} />
-              <button className="mp-button" onClick={share}>共有・保存</button>
-            </>
-          ) : (
-            <button className="mp-button" onClick={create} disabled={creating || visits.length === 0}>
-              {creating ? '作成中' : '画像を作る'}
-            </button>
-          )}
+      <SubPageTitle title="マップ画像" />
+      <div className="mp-card">
+        <div className="mp-inline">
+          <input className="mp-input" type="date" aria-label="開始日" value={from} max={to} disabled={creating}
+            onChange={(e) => e.target.value && setFrom(e.target.value)} />
+          〜
+          <input className="mp-input" type="date" aria-label="終了日" value={to} min={from} disabled={creating}
+            onChange={(e) => e.target.value && setTo(e.target.value)} />
         </div>
-      </section>
+        <p className="mp-note" style={{ margin: '8px 0' }}>
+          {status === 'loading' ? '読み込み中'
+            : status === 'error' ? '訪問の記録を読み込めませんでした'
+            : visits.length === 0 ? 'この期間の訪問はありません'
+            : `${spotCount}スポット、${visits.length}回の訪問`}
+          {spotCount > 79 && '（ピンは79か所まで）'}
+        </p>
+        {mapPhotos.length > 0 && (
+          <label className="mp-check" style={{ marginBottom: 8 }}>
+            <input type="checkbox" checked={includePhotos} disabled={creating}
+              onChange={(e) => setIncludePhotos(e.target.checked)} />
+            <span>巡礼フォトを入れる（{mapPhotos.length}枚）</span>
+          </label>
+        )}
+        {image ? (
+          <>
+            <img src={image.url} alt="作ったマップ画像" style={{ display: 'block', width: '100%', marginBottom: 12 }} />
+            <button className="mp-button" onClick={share}>共有・保存</button>
+          </>
+        ) : (
+          <button className="mp-button" onClick={create} disabled={creating || visits.length === 0}>
+            {creating ? '作成中' : '画像を作る'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

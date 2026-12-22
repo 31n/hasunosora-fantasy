@@ -1,7 +1,7 @@
 // 訪問の記録を、日付ごとに新しい順で並べる
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { CheckInHistory } from '../../types';
+import type { CheckInHistory, Spot } from '../../types';
 import { loadMyMapCheckins, type MyMapCheckin } from '../../utils/myMaps';
 import { formatDateHeading, toJstDate, toJstTime } from '../../utils/jstDate';
 
@@ -30,44 +30,45 @@ export function useVisitItems(history: CheckInHistory[]): VisitItem[] {
   }, [history]);
 }
 
-// from：スポットの詳細から戻る先
-export default function VisitList({ items, from }: { items: VisitItem[]; from: string }) {
-  const navigate = useNavigate();
+interface VisitListProps {
+  items: VisitItem[];
+  spots: Spot[];
+  // スポットの詳細から戻る先
+  from: string;
+}
 
-  const days: { date: string; items: VisitItem[] }[] = [];
-  for (const item of items) {
-    const date = toJstDate(item.checked_in_at);
-    if (days[days.length - 1]?.date !== date) days.push({ date, items: [] });
-    days[days.length - 1].items.push(item);
-  }
+export default function VisitList({ items, spots, from }: VisitListProps) {
+  const navigate = useNavigate();
+  const images = useMemo(() => new Map(spots.map((s) => [s.spot_id, s.images[0]])), [spots]);
 
   return (
-    <div style={{ paddingBottom: 8 }}>
-      {days.map((day) => (
-        <div key={day.date}>
-          <h3 className="mp-date">{formatDateHeading(day.date)}</h3>
-          {day.items.map((item, i) => (
+    <div className="mp-visits">
+      {items.map((item, i) => {
+        const date = toJstDate(item.checked_in_at);
+        const isFirstOfDay = i === 0 || toJstDate(items[i - 1].checked_in_at) !== date;
+        const image = images.get(item.spot_id);
+        return (
+          <Fragment key={i}>
+            {isFirstOfDay && <h3 className="mp-date">{formatDateHeading(date)}</h3>}
             <button
-              key={i}
-              className="mp-visit"
+              className="mp-card mp-tap"
               onClick={() => item.myMap
                 ? navigate(`/?mymap=${encodeURIComponent(item.myMap.mid)}`)
                 : navigate(`/spots/${item.spot_id}`, { state: { from } })}
             >
-              <time>{toJstTime(item.checked_in_at)}</time>
-              <span className="mp-visit-name">
-                {item.spot_name}
-                {item.myMap && <small>マイマップ{item.myMap.mapName && `：${item.myMap.mapName}`}</small>}
-              </span>
-              {item.quiz_answered && (
-                <span className="mp-visit-result">
-                  {item.quiz_correct ? `正解 +${item.score_earned}点` : '不正解'}
+              {image && <img src={image} alt="" loading="lazy" className="mp-visit-image" />}
+              <span className="mp-visit-body">
+                <span className="mp-visit-name">{item.spot_name}</span>
+                <span className="mp-note">
+                  {toJstTime(item.checked_in_at)}
+                  {item.quiz_answered && `　クイズ${item.quiz_correct ? `正解 +${item.score_earned}点` : '不正解'}`}
+                  {item.myMap && `　マイマップ${item.myMap.mapName && `：${item.myMap.mapName}`}`}
                 </span>
-              )}
+              </span>
             </button>
-          ))}
-        </div>
-      ))}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

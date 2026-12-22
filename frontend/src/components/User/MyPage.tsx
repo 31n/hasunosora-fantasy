@@ -1,14 +1,13 @@
 // マイページ。統計・写真・訪問の記録を見る。設定は SettingsPage
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import type { Area, QuizType, Spot, User } from '../../types';
 import { useDefaultQuizType } from '../../hooks/useDefaultQuizType';
 import { usePilgrimagePhotos } from '../../hooks/usePilgrimagePhotos';
 import { useVisitHistory } from '../../hooks/useVisitHistory';
 import AlbumGrid from '../Photo/AlbumGrid';
 import VisitList, { useVisitItems } from './VisitList';
-import { LinkRow } from './parts';
+import '../../styles/mypage.css';
 
 const RECENT_PHOTOS = 6;
 const RECENT_VISITS = 5;
@@ -42,27 +41,25 @@ export default function MyPage({ user, setUser, spots, areas, quizTypes }: MyPag
 
   return (
     <div className="mp">
-      <section className="mp-section">
-        <div className="mp-title is-top">
-          <h1>{user.nickname || 'マイページ'}</h1>
-          <button className="mp-link" onClick={() => navigate('/settings')}>
-            <SettingsOutlinedIcon style={{ fontSize: 20 }} aria-hidden="true" />
-            設定
-          </button>
+      <div className="mp-title is-top">
+        <div style={{ minWidth: 0 }}>
+          <h1>マイページ</h1>
+          {user.nickname && <p className="mp-note" style={{ overflowWrap: 'anywhere' }}>{user.nickname}</p>}
         </div>
-      </section>
+        <button className="mp-button-outline" onClick={() => navigate('/settings')}>設定</button>
+      </div>
 
       <section className="mp-section">
         <div className="mp-head">
           <h2>統計</h2>
-          <select value={statArea} onChange={(e) => setStatArea(e.target.value)} aria-label="統計のエリア">
+          <select className="mp-input" value={statArea} onChange={(e) => setStatArea(e.target.value)} aria-label="統計のエリア">
             <option value="all">全エリア</option>
             {areas.filter((a) => a.is_active).sort((a, b) => a.display_order - b.display_order).map((a) => (
               <option key={a.area_id} value={a.area_id}>{a.area_name}</option>
             ))}
           </select>
         </div>
-        <dl className="mp-stats">
+        <dl className="mp-card mp-stats">
           {stats.map((s) => (
             <div key={s.label}>
               <dt>{s.label}</dt>
@@ -73,30 +70,35 @@ export default function MyPage({ user, setUser, spots, areas, quizTypes }: MyPag
       </section>
 
       <section className="mp-section">
-        <div className="mp-head"><h2>巡礼フォト</h2></div>
-        {photos.length > 0 ? (
-          <>
-            <AlbumGrid photos={photos} limit={RECENT_PHOTOS} from="/mypage" />
-            <LinkRow to="/mypage/photos" label="すべて見る" value={`${photos.length}枚`} />
-          </>
-        ) : photosLoaded && (
-          <p className="mp-note mp-pad">スポットの「重ねて撮る」で撮った写真が、ここに並びます</p>
-        )}
+        <div className="mp-head">
+          <h2>巡礼フォト</h2>
+          {photos.length > 0 && (
+            <button className="mp-link" onClick={() => navigate('/mypage/photos')}>すべて見る（{photos.length}枚）</button>
+          )}
+        </div>
+        <div className="mp-card">
+          {photos.length > 0
+            ? <AlbumGrid photos={photos} limit={RECENT_PHOTOS} from="/mypage" />
+            : photosLoaded && <p className="mp-note">スポットの「重ねて撮る」で撮った写真が、ここに並びます</p>}
+        </div>
       </section>
 
       <section className="mp-section">
-        <div className="mp-head" style={{ paddingBottom: 0 }}><h2>最近の訪問</h2></div>
+        <div className="mp-head">
+          <h2>最近の訪問</h2>
+          {visits.length > RECENT_VISITS && (
+            <button className="mp-link" onClick={() => navigate('/mypage/history')}>すべて見る（{visits.length}件）</button>
+          )}
+        </div>
         {visits.length === 0 && status !== 'loading' && (
-          <p className="mp-note mp-pad" style={{ paddingTop: 10 }}>
-            {status === 'error' ? '訪問の記録を読み込めませんでした' : 'まだ訪問の記録がありません'}
-          </p>
+          <p className="mp-note">{status === 'error' ? '訪問の記録を読み込めませんでした' : 'まだ訪問の記録がありません'}</p>
         )}
-        <VisitList items={visits.slice(0, RECENT_VISITS)} from="/mypage" />
-        {visits.length > RECENT_VISITS && (
-          <LinkRow to="/mypage/history" label="すべて見る" value={`${visits.length}件`} />
-        )}
-        {history.length > 0 && <LinkRow to="/mypage/map" label="マップ画像を作る" />}
+        <VisitList items={visits.slice(0, RECENT_VISITS)} spots={spots} from="/mypage" />
       </section>
+
+      {history.length > 0 && (
+        <button className="mp-card mp-tap" onClick={() => navigate('/mypage/map')}>マップ画像を作る</button>
+      )}
     </div>
   );
 }

@@ -10,13 +10,13 @@ interface PhotoGridProps {
  */
 export default function PhotoGrid({ photos, onSelect }: PhotoGridProps) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
       {photos.map((p, i) => (
         <button
           key={p.id}
           onClick={() => onSelect(i)}
           aria-label={`${p.spot_name}の写真を開く`}
-          style={{ padding: 0, border: 'none', aspectRatio: '1', overflow: 'hidden', backgroundColor: '#e5e7eb', cursor: 'pointer' }}
+          style={{ padding: 0, border: 'none', aspectRatio: '1', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#e5e7eb', cursor: 'pointer' }}
         >
           <img
             src={p.url}

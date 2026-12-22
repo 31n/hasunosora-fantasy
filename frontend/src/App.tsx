@@ -311,7 +311,7 @@ function AppContent({
               <Route path="/spots/:spotId" element={<SpotDetail user={user} quizTypes={quizTypes} areas={areas} />} />
               <Route path="/mypage" element={<MyPage user={user} setUser={setUser} spots={spots} areas={areas} quizTypes={quizTypes} />} />
               <Route path="/mypage/photos" element={<PhotoAlbumPage />} />
-              <Route path="/mypage/history" element={<VisitHistoryPage user={user} />} />
+              <Route path="/mypage/history" element={<VisitHistoryPage user={user} spots={spots} />} />
               <Route path="/mypage/map" element={<VisitMapPage user={user} spots={spots} />} />
               <Route path="/settings" element={<SettingsPage user={user} setUser={setUser} areas={areas} quizTypes={quizTypes} announcements={announcements} onShowAnnouncements={onShowAnnouncements} onReload={handleReload} reloading={reloading} />} />
               <Route path="*" element={<Navigate to="/" replace />} />

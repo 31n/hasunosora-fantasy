@@ -106,108 +106,111 @@ export default function SettingsPage({
 
   return (
     <div className="mp">
-      <section className="mp-section">
-        <SubPageTitle title="設定" />
-      </section>
+      <SubPageTitle title="設定" />
 
       <section className="mp-section">
         <div className="mp-head"><h2>地図とクイズ</h2></div>
-
-        <div className="mp-field">
-          <h3>表示エリア</h3>
-          <p className="mp-note">選んだエリアのスポットだけを地図に出します。何も選ばなければすべて出ます。</p>
-          {visibleAreas.map((area) => (
-            <div key={area.area_id}>
-              <label className="mp-check">
-                <input
-                  type="checkbox"
-                  checked={(user.selected_areas || []).includes(area.area_id)}
-                  onChange={(e) => changeArea(area.area_id, e.target.checked)}
-                  disabled={busy}
-                />
-                <span>
-                  {area.area_name}
-                  {area.area_type === 'campaign' && (
-                    <span className="mp-note" style={{ display: 'block' }}>
-                      {campaignNote(area)}
-                      {area.description && <><br />{area.description}</>}
-                    </span>
-                  )}
-                </span>
-              </label>
-              {area.area_type === 'campaign' && area.external_url && (
-                <a href={area.external_url} target="_blank" rel="noopener noreferrer"
-                  className="mp-link" style={{ marginLeft: 28, paddingTop: 0 }}>
-                  公式ページ
-                </a>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <form className="mp-field" onSubmit={unlockArea}>
-          <h3><label htmlFor="area-code">隠しエリアの解放</label></h3>
-          <p className="mp-note">解放したエリアは、上の表示エリアに加わります。</p>
-          <div className="mp-inline">
-            <input id="area-code" className="mp-input" value={areaCode} placeholder="エリアコード"
-              autoComplete="off" autoCapitalize="none" onChange={(e) => setAreaCode(e.target.value)} />
-            <button className="mp-button" disabled={busy || !areaCode.trim()}>解放</button>
-          </div>
-        </form>
-
-        {activeQuizTypes.length > 0 && (
+        <div className="mp-card">
           <div className="mp-field">
-            <h3 style={{ marginBottom: 8 }}><label htmlFor="quiz-type">クイズタイプ</label></h3>
-            <select id="quiz-type" className="mp-input" value={user.selected_quiz_type || ''} disabled={busy}
-              onChange={(e) => changeQuizType(e.target.value)}>
-              {activeQuizTypes.map((qt) => <option key={qt.quiz_type_id} value={qt.quiz_type_id}>{qt.name}</option>)}
-            </select>
-            {quizType?.description && <p className="mp-note" style={{ marginTop: 6 }}>{quizType.description}</p>}
+            <h3>表示エリア</h3>
+            <p className="mp-note">選んだエリアのスポットだけを地図に出します。何も選ばなければすべて出ます。</p>
+            {visibleAreas.map((area) => (
+              <div key={area.area_id}>
+                <label className="mp-check">
+                  <input
+                    type="checkbox"
+                    checked={(user.selected_areas || []).includes(area.area_id)}
+                    onChange={(e) => changeArea(area.area_id, e.target.checked)}
+                    disabled={busy}
+                  />
+                  <span>
+                    {area.area_name}
+                    {area.area_type === 'campaign' && (
+                      <span className="mp-note" style={{ display: 'block' }}>
+                        {campaignNote(area)}
+                        {area.description && <><br />{area.description}</>}
+                      </span>
+                    )}
+                  </span>
+                </label>
+                {area.area_type === 'campaign' && area.external_url && (
+                  <a href={area.external_url} target="_blank" rel="noopener noreferrer"
+                    className="mp-link" style={{ marginLeft: 28, paddingTop: 0 }}>
+                    公式ページ
+                  </a>
+                )}
+              </div>
+            ))}
           </div>
-        )}
 
-        <MyMapsSection />
+          <form className="mp-field" onSubmit={unlockArea}>
+            <h3><label htmlFor="area-code">隠しエリアの解放</label></h3>
+            <p className="mp-note">解放したエリアは、上の表示エリアに加わります。</p>
+            <div className="mp-inline">
+              <input id="area-code" className="mp-input" value={areaCode} placeholder="エリアコード"
+                autoComplete="off" autoCapitalize="none" onChange={(e) => setAreaCode(e.target.value)} />
+              <button className="mp-button" disabled={busy || !areaCode.trim()}>解放</button>
+            </div>
+          </form>
+
+          {activeQuizTypes.length > 0 && (
+            <div className="mp-field">
+              <h3 style={{ marginBottom: 8 }}><label htmlFor="quiz-type">クイズタイプ</label></h3>
+              <select id="quiz-type" className="mp-input" value={user.selected_quiz_type || ''} disabled={busy}
+                onChange={(e) => changeQuizType(e.target.value)}>
+                {activeQuizTypes.map((qt) => <option key={qt.quiz_type_id} value={qt.quiz_type_id}>{qt.name}</option>)}
+              </select>
+              {quizType?.description && <p className="mp-note" style={{ marginTop: 6 }}>{quizType.description}</p>}
+            </div>
+          )}
+
+          <MyMapsSection />
+        </div>
       </section>
 
       <section className="mp-section">
         <div className="mp-head"><h2>アカウント</h2></div>
-        {user.nickname ? (
-          <div className="mp-field mp-inline">
-            <h3>ニックネーム</h3>
-            <span style={{ marginLeft: 'auto', overflowWrap: 'anywhere' }}>{user.nickname}</span>
-          </div>
-        ) : (
-          <form className="mp-field" onSubmit={saveNickname}>
-            <h3><label htmlFor="nickname">ニックネーム</label></h3>
-            <p className="mp-note">あとから変更できません。</p>
-            <div className="mp-inline">
-              <input id="nickname" className="mp-input" value={nickname} maxLength={20}
-                onChange={(e) => setNickname(e.target.value)} />
-              <button className="mp-button" disabled={busy || !nickname.trim()}>決定</button>
+        <div className="mp-card">
+          {user.nickname ? (
+            <div className="mp-field mp-inline">
+              <h3>ニックネーム</h3>
+              <span style={{ marginLeft: 'auto', overflowWrap: 'anywhere' }}>{user.nickname}</span>
             </div>
-          </form>
-        )}
-        <div className="mp-field">
-          <h3>ユーザーID</h3>
-          <p className="mp-note">ログインに使います。なくすと元に戻せないので、控えておいてください。</p>
-          <div className="mp-inline" style={{ gap: 16 }}>
-            <code style={{ fontSize: 16, marginRight: 'auto' }}>{showUserId ? user.user_id : '•••••••••'}</code>
-            <button className="mp-link" onClick={() => setShowUserId(!showUserId)}>{showUserId ? '隠す' : '表示'}</button>
-            <button className="mp-link" onClick={copyUserId}>コピー</button>
+          ) : (
+            <form className="mp-field" onSubmit={saveNickname}>
+              <h3><label htmlFor="nickname">ニックネーム</label></h3>
+              <p className="mp-note">あとから変更できません。</p>
+              <div className="mp-inline">
+                <input id="nickname" className="mp-input" value={nickname} maxLength={20}
+                  onChange={(e) => setNickname(e.target.value)} />
+                <button className="mp-button" disabled={busy || !nickname.trim()}>決定</button>
+              </div>
+            </form>
+          )}
+          <div className="mp-field">
+            <h3>ユーザーID</h3>
+            <p className="mp-note">ログインに使います。なくすと元に戻せないので、控えておいてください。</p>
+            <div className="mp-inline" style={{ gap: 16 }}>
+              <code style={{ fontSize: 16, marginRight: 'auto' }}>{showUserId ? user.user_id : '•••••••••'}</code>
+              <button className="mp-link" onClick={() => setShowUserId(!showUserId)}>{showUserId ? '隠す' : '表示'}</button>
+              <button className="mp-link" onClick={copyUserId}>コピー</button>
+            </div>
           </div>
+          <button className="mp-field mp-action mp-danger" onClick={logout}>ログアウト</button>
         </div>
-        <button className="mp-row mp-danger" onClick={logout}>ログアウト</button>
       </section>
 
       <section className="mp-section">
         <div className="mp-head"><h2>その他</h2></div>
-        <button className="mp-row" onClick={() => onShowAnnouncements(announcements)} disabled={announcements.length === 0}>
-          お知らせ
-          <span className="mp-row-value">{announcements.length > 0 ? `${announcements.length}件` : 'なし'}</span>
-        </button>
-        <button className="mp-row" onClick={onReload} disabled={reloading}>
-          {reloading ? '更新中' : 'データを再読み込み'}
-        </button>
+        <div className="mp-card">
+          <button className="mp-field mp-action" onClick={() => onShowAnnouncements(announcements)} disabled={announcements.length === 0}>
+            お知らせ
+            <span className="mp-note">{announcements.length > 0 ? `${announcements.length}件` : 'なし'}</span>
+          </button>
+          <button className="mp-field mp-action" onClick={onReload} disabled={reloading}>
+            {reloading ? '更新中' : 'データを再読み込み'}
+          </button>
+        </div>
       </section>
     </div>
   );

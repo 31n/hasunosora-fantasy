@@ -9,15 +9,13 @@ export default function PhotoAlbumPage() {
 
   return (
     <div className="mp">
-      <section className="mp-section">
-        <SubPageTitle title="巡礼フォト" />
-        <p className="mp-note mp-pad" style={{ marginTop: -8 }}>
-          {photos.length > 0 && <>{spotCount}か所、{photos.length}枚。</>}
-          写真はこの端末にだけ保存され、ブラウザのデータを消すと一緒に消えます。残したい写真は、開いて「写真を共有」から保存してください。
-        </p>
-        {loaded && photos.length === 0 && <p className="mp-note mp-pad">まだ写真がありません</p>}
-        <AlbumGrid photos={photos} from="/mypage/photos" />
-      </section>
+      <SubPageTitle title="巡礼フォト" />
+      <p className="mp-note" style={{ marginBottom: 16 }}>
+        {photos.length > 0 && <>{spotCount}か所、{photos.length}枚。</>}
+        写真はこの端末にだけ保存され、ブラウザのデータを消すと一緒に消えます。残したい写真は、開いて「写真を共有」から保存してください。
+      </p>
+      {loaded && photos.length === 0 && <p className="mp-note">まだ写真がありません</p>}
+      <AlbumGrid photos={photos} from="/mypage/photos" />
     </div>
   );
 }
