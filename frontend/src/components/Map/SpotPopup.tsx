@@ -13,6 +13,7 @@ import CampaignIcon from '@mui/icons-material/Campaign';
 import type { Area } from '../../types';
 import IconLabel from '../Common/IconLabel';
 import PlaceIcon from '@mui/icons-material/Place';
+import OverlayCameraButton from '../Photo/OverlayCameraButton';
 
 interface SpotPopupProps {
   spot: Spot;
@@ -256,6 +257,9 @@ export default function SpotPopup({
                 {!isInRange && !isOnCooldown ? 'スポットから離れすぎています' : isOnCooldown ? 'クイズの詳細を見る' : !isQuizAvailable ? 'クイズ挑戦中...' : `クイズに挑戦（${availableQuiz.score}pt）`}
               </button>
             )}
+
+            {/* 重ねて撮るボタン */}
+            <OverlayCameraButton spot={spot} size="small" />
 
             {/* 詳細を見るボタン */}
             <button
@@ -649,6 +653,9 @@ export default function SpotPopup({
               {!isInRange && !isOnCooldown ? 'スポットから離れすぎています' : isOnCooldown ? 'クイズの詳細を見る' : !isQuizAvailable ? 'クイズ挑戦中...' : `クイズに挑戦（${availableQuiz.score}pt）`}
             </button>
           )}
+
+          {/* 重ねて撮るボタン（表示中の画像から重ねる） */}
+          <OverlayCameraButton spot={spot} imageIndex={imageIndex} />
 
           {/* 経路検索ボタン */}
           <button

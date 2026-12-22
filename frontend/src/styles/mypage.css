@@ -1,0 +1,252 @@
+/* マイページと設定。余白・見出し・カード・入力欄は「一覧」（SpotList）と「スポットの詳細」にそろえる */
+.mp {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+}
+
+.mp-title {
+  margin-bottom: 24px;
+}
+.mp-title h1 {
+  overflow-wrap: anywhere;
+}
+.mp-title.is-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mp-section {
+  margin-bottom: 32px;
+}
+.mp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  margin-bottom: 12px;
+}
+.mp-head h2 {
+  font-size: 20px;
+}
+
+.mp-card {
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+.mp-note {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* 押せるカード。右端に → */
+.mp-tap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  color: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.mp-tap::after {
+  content: '→';
+  margin-left: auto;
+  color: #9ca3af;
+}
+@media (hover: hover) {
+  .mp-tap:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  }
+}
+
+.mp-link {
+  flex-shrink: 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: #3b82f6;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* 統計 */
+.mp-stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 8px;
+}
+.mp-stats dt {
+  font-size: 12px;
+  color: #6b7280;
+}
+.mp-stats dd {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 訪問の記録 */
+.mp-visits {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mp-date {
+  margin-bottom: -4px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #6b7280;
+}
+.mp-visit-image {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.mp-visit-body {
+  flex: 1;
+  min-width: 0;
+}
+.mp-visit-name {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* 設定の項目。1 枚のカードの中を線で区切る */
+.mp-field {
+  padding: 16px 0;
+  border-top: 1px solid #e5e7eb;
+}
+.mp-field:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.mp-field:last-child {
+  padding-bottom: 0;
+}
+.mp-field h3 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+.mp-field h3 + .mp-note {
+  margin-bottom: 12px;
+}
+.mp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.mp-check input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.mp-check > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mp-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font-size: 16px; /* 16px 未満だと iOS で入力時に拡大する */
+}
+/* iOS の日付欄は、これがないと幅の指定を守らない */
+.mp-input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.mp-head .mp-input {
+  width: auto;
+  max-width: 60%;
+}
+.mp-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mp-button {
+  flex-shrink: 0;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #3b82f6;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mp-button:disabled {
+  background: #e5e7eb;
+  color: #6b7280;
+  cursor: default;
+}
+/* 枠だけのボタン（設定へ） */
+.mp-button-outline {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+/* 設定の中の、押すと動く行 */
+.mp-action {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.mp-action:disabled {
+  color: #9ca3af;
+  cursor: default;
+}
+.mp-icon-button {
+  display: flex;
+  flex-shrink: 0;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
+}
+.mp-error {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #b91c1c;
+}
+.mp-action.mp-danger {
+  color: #b91c1c;
+}

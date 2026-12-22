@@ -12,6 +12,10 @@ import MapView from './components/Map/MapView';
 import SpotList from './components/Spot/SpotList';
 import SpotDetail from './components/Spot/SpotDetail';
 import MyPage from './components/User/MyPage';
+import SettingsPage from './components/User/SettingsPage';
+import VisitHistoryPage from './components/User/VisitHistoryPage';
+import VisitMapPage from './components/User/VisitMapPage';
+import PhotoAlbumPage from './components/Photo/PhotoAlbumPage';
 import AdminLogin from './components/Admin/AdminLogin';
 import AdminSpotList from './components/Admin/AdminSpotList';
 import AdminSpotForm from './components/Admin/AdminSpotForm';
@@ -305,7 +309,11 @@ function AppContent({
               <Route path="/" element={<MapView user={user} spots={spots} areas={areas} quizTypes={quizTypes} />} />
               <Route path="/spots" element={<SpotList spots={spots} user={user} areas={areas} quizTypes={quizTypes} />} />
               <Route path="/spots/:spotId" element={<SpotDetail user={user} quizTypes={quizTypes} areas={areas} />} />
-              <Route path="/mypage" element={<MyPage user={user} setUser={setUser} spots={spots} areas={areas} quizTypes={quizTypes} announcements={announcements} onShowAnnouncements={onShowAnnouncements} onReload={handleReload} reloading={reloading} />} />
+              <Route path="/mypage" element={<MyPage user={user} setUser={setUser} spots={spots} areas={areas} quizTypes={quizTypes} />} />
+              <Route path="/mypage/photos" element={<PhotoAlbumPage />} />
+              <Route path="/mypage/history" element={<VisitHistoryPage user={user} spots={spots} />} />
+              <Route path="/mypage/map" element={<VisitMapPage user={user} spots={spots} />} />
+              <Route path="/settings" element={<SettingsPage user={user} setUser={setUser} areas={areas} quizTypes={quizTypes} announcements={announcements} onShowAnnouncements={onShowAnnouncements} onReload={handleReload} reloading={reloading} />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </>
           )}

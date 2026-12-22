@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Spot, User, Area, QuizType } from '../../types';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
@@ -31,10 +31,13 @@ export default function SpotList({ spots, user, areas, quizTypes }: SpotListProp
   const navigate = useNavigate();
 
   // ユーザーの選択エリアに基づいてスポットをフィルタリング
-  const selectedAreas = user.selected_areas || [];
-  const filteredByArea = selectedAreas.length > 0
-    ? spots.filter(spot => spot.areas?.some(a => selectedAreas.includes(a)))
-    : spots;
+  // （下の useEffect の依存に入るので、毎回新しい配列を作ると再描画が止まらなくなる）
+  const filteredByArea = useMemo(() => {
+    const selectedAreas = user.selected_areas || [];
+    return selectedAreas.length > 0
+      ? spots.filter(spot => spot.areas?.some(a => selectedAreas.includes(a)))
+      : spots;
+  }, [spots, user.selected_areas]);
 
   useEffect(() => {
     // 位置情報を取得

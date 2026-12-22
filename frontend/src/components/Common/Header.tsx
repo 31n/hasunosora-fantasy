@@ -11,7 +11,9 @@ export default function Header({ user, onLogout }: HeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isActive = (path: string) => location.pathname === path;
+  // マイページは、その下のページと設定を開いているときも選択中にする
+  const isActive = (path: string) => location.pathname === path
+    || (path === '/mypage' && /^\/(mypage\/|settings)/.test(location.pathname));
 
   return (
     <header style={{

@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import OverlayCameraButton from '../Photo/OverlayCameraButton';
+import SpotPhotosSection from '../Photo/SpotPhotosSection';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import { indexedDB } from '../../services/indexedDB';
 import { userApi, checkinApi } from '../../services/api';
+import BackButton from '../Common/BackButton';
 import type { User, Spot, CheckInHistory, QuizType, Area } from '../../types';
 import { getQuizForUser } from '../../utils/quiz';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -44,7 +47,11 @@ export default function SpotDetail({ user, quizTypes, areas = [] }: SpotDetailPr
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const handleBack = () => navigate(from || '/spots');
-  const backLabel = from === '/mypage' ? 'マイページに戻る' : '一覧に戻る';
+  const backLabel = {
+    '/mypage': 'マイページに戻る',
+    '/mypage/photos': '巡礼フォトに戻る',
+    '/mypage/history': '訪問の記録に戻る',
+  }[from ?? ''] ?? '一覧に戻る';
 
   useEffect(() => {
     loadSpotData();
@@ -129,22 +136,7 @@ export default function SpotDetail({ user, quizTypes, areas = [] }: SpotDetailPr
       margin: '0 auto',
       boxSizing: 'border-box'
     }}>
-      <button
-        onClick={handleBack}
-        style={{
-          marginBottom: '16px',
-          padding: '8px 16px',
-          backgroundColor: 'transparent',
-          border: '2px solid #e5e7eb',
-          borderRadius: '8px',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}
-      >
-        ← {backLabel}
-      </button>
+      <BackButton label={backLabel} onClick={handleBack} />
 
       {/* 画像ギャラリー */}
       {spot.images.length > 0 && (
@@ -471,6 +463,12 @@ export default function SpotDetail({ user, quizTypes, areas = [] }: SpotDetailPr
             </div>
           );
         })()}
+
+        {/* 重ねて撮るボタンと、このスポットで撮った写真 */}
+        <div style={{ marginTop: '16px' }}>
+          <OverlayCameraButton spot={spot} imageIndex={imageIndex} />
+        </div>
+        <SpotPhotosSection spot={spot} />
 
         {/* 地図で表示ボタン */}
         <button
