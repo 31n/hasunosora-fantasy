@@ -7,6 +7,8 @@ import IconLabel from '../Common/IconLabel';
 import MyMapsSection from './MyMapsSection';
 import PhotoAlbumSection from '../Photo/PhotoAlbumSection';
 import { loadMyMapCheckins, type MyMapCheckin } from '../../utils/myMaps';
+import { usePilgrimagePhotos } from '../../hooks/usePilgrimagePhotos';
+import { drawMapPhotos, fitMapView, MAX_MAP_PHOTOS } from '../../utils/visitMapPhotos';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
@@ -103,6 +105,9 @@ export default function MyPage({ user, setUser, spots, areas, quizTypes, announc
     new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)
   );
   const [isGeneratingMap, setIsGeneratingMap] = useState(false);
+  // 人や車が写っていることがあるので、写真は選んだときだけ入れる
+  const [includeMapPhotos, setIncludeMapPhotos] = useState(false);
+  const { photos } = usePilgrimagePhotos();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -288,6 +293,19 @@ export default function MyPage({ user, setUser, spots, areas, quizTypes, announc
     };
   }, [history, mapDateFrom, mapDateTo]);
 
+  // マップに載せられる写真：期間中に訪問したスポットで、期間中に撮ったもの。1 スポット 1 枚（最新）
+  const mapPhotos = useMemo(() => {
+    const inRange = (utc: string) => { const d = toJstDate(utc); return d >= mapDateFrom && d <= mapDateTo; };
+    const located = new Set(spots.map(s => s.spot_id));
+    const visited = new Set(history.filter(h => inRange(h.checked_in_at)).map(h => h.spot_id));
+    const used = new Set<string>();
+    return photos.filter(p => { // photos は新しい順
+      if (!inRange(p.taken_at) || !visited.has(p.spot_id) || !located.has(p.spot_id) || used.has(p.spot_id)) return false;
+      used.add(p.spot_id);
+      return true;
+    }).slice(0, MAX_MAP_PHOTOS);
+  }, [photos, history, spots, mapDateFrom, mapDateTo]);
+
   const generateAndShareMap = async () => {
     if (!mapDateFrom || !mapDateTo) { toast.warning('日付を指定してください'); return; }
     if (mapDateFrom > mapDateTo) { toast.warning('開始日は終了日以前にしてください'); return; }
@@ -348,7 +366,12 @@ export default function MyPage({ user, setUser, spots, areas, quizTypes, announc
 
     if (overlayParts.length === 0) { toast.warning('地図に表示できるスポットがありません'); return; }
 
-    const staticUrl = `https://api.mapbox.com/styles/v1/${mapStyle}/static/${overlayParts.join(',')}/auto/1200x630?padding=60&access_token=${token}`;
+    // 写真を載せるときはピンの位置（px）が要るので、表示範囲を自動に任せずこちらで決める
+    const pinCoords = uniqueVisits.map(h => getCoords(h.spot_id)).filter((c): c is [number, number] => c !== null);
+    const photosToDraw = includeMapPhotos ? mapPhotos : [];
+    const view = photosToDraw.length > 0 ? fitMapView(pinCoords, 1200, 630) : null;
+    const position = view ? `${view.center[0]},${view.center[1]},${view.zoom}` : 'auto';
+    const staticUrl = `https://api.mapbox.com/styles/v1/${mapStyle}/static/${overlayParts.join(',')}/${position}/1200x630?${view ? '' : 'padding=60&'}access_token=${token}`;
 
     setIsGeneratingMap(true);
     try {
@@ -377,6 +400,18 @@ export default function MyPage({ user, setUser, spots, areas, quizTypes, announc
         img.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error('地図画像の読み込みに失敗')); };
         img.src = objUrl;
       });
+
+      // 写真の吹き出し
+      if (view) {
+        const loaded = await Promise.all(photosToDraw.map(async (p) => {
+          const image = new Image();
+          image.src = p.url;
+          await image.decode();
+          const visit = uniqueVisits.find(h => h.spot_id === p.spot_id)!;
+          return { image, coords: getCoords(p.spot_id)!, color: `#${dateColorMap.get(toJstDate(visit.checked_in_at))!}` };
+        }));
+        drawMapPhotos(ctx, view, loaded, pinCoords);
+      }
 
       // フッター背景
       ctx.fillStyle = '#0f172a';
@@ -1071,6 +1106,17 @@ export default function MyPage({ user, setUser, spots, areas, quizTypes, announc
             <p style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '10px' }}>
               この期間の訪問はありません
             </p>
+          )}
+          {mapPhotos.length > 0 && (
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', marginBottom: '12px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={includeMapPhotos}
+                onChange={(e) => setIncludeMapPhotos(e.target.checked)}
+                style={{ width: '16px', height: '16px', flexShrink: 0 }}
+              />
+              巡礼フォトを入れる（{mapPhotos.length} 枚）
+            </label>
           )}
           <button
             onClick={generateAndShareMap}
