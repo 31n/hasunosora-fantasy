@@ -76,16 +76,21 @@ export async function createCompareImage(sceneUrl: string, photo: Blob): Promise
 /**
  * 写真を共有シートで送る。共有できないブラウザでは新しいタブで開く
  */
-export async function shareImage(blob: Blob, filename: string): Promise<void> {
-  const file = new File([blob], filename, { type: 'image/jpeg' });
+export async function shareImage(blob: Blob, filename: string, text?: string): Promise<void> {
+  const file = new File([blob], filename, { type: blob.type });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file] });
+      await navigator.share({ files: [file], text });
     } catch (e) {
       // 共有シートを閉じただけなら何もしない
       if ((e as Error).name !== 'AbortError') throw e;
     }
   } else {
-    window.open(URL.createObjectURL(blob), '_blank');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 }

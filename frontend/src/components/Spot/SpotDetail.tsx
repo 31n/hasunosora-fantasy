@@ -46,7 +46,11 @@ export default function SpotDetail({ user, quizTypes, areas = [] }: SpotDetailPr
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const handleBack = () => navigate(from || '/spots');
-  const backLabel = from === '/mypage' ? 'マイページに戻る' : '一覧に戻る';
+  const backLabel = {
+    '/mypage': 'マイページに戻る',
+    '/mypage/photos': '巡礼フォトに戻る',
+    '/mypage/history': '訪問の記録に戻る',
+  }[from ?? ''] ?? '一覧に戻る';
 
   useEffect(() => {
     loadSpotData();
