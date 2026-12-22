@@ -7,6 +7,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import { indexedDB } from '../../services/indexedDB';
 import { userApi, checkinApi } from '../../services/api';
+import BackButton from '../Common/BackButton';
 import type { User, Spot, CheckInHistory, QuizType, Area } from '../../types';
 import { getQuizForUser } from '../../utils/quiz';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -135,22 +136,7 @@ export default function SpotDetail({ user, quizTypes, areas = [] }: SpotDetailPr
       margin: '0 auto',
       boxSizing: 'border-box'
     }}>
-      <button
-        onClick={handleBack}
-        style={{
-          marginBottom: '16px',
-          padding: '8px 16px',
-          backgroundColor: 'transparent',
-          border: '2px solid #e5e7eb',
-          borderRadius: '8px',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}
-      >
-        ← {backLabel}
-      </button>
+      <BackButton label={backLabel} onClick={handleBack} />
 
       {/* 画像ギャラリー */}
       {spot.images.length > 0 && (

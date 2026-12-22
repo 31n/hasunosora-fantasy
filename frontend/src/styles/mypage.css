@@ -204,7 +204,7 @@
   color: #6b7280;
   cursor: default;
 }
-/* 枠だけのボタン（設定へ、戻る） */
+/* 枠だけのボタン（設定へ） */
 .mp-button-outline {
   flex-shrink: 0;
   padding: 8px 16px;
